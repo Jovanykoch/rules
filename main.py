@@ -581,6 +581,12 @@ def release(
                 domain_keyword,
                 ip_cidr,
             ),
+            # Loon `.lsr`: same domain/keyword/IP data as the other
+            # formats (regexes have no Loon remote-rule equivalent and
+            # are dropped, exactly as in the Surge DOMAIN-SET output).
+            pool.submit(
+                release_loon_file, tag, domain, domain_suffix, domain_keyword, ip_cidr
+            ),
         ]
         for future in futures:
             future.result()
@@ -684,14 +690,14 @@ def release_loon_file(
     ip_cidr: list[str] = (),
     output_name: str | None = None,
 ) -> None:
-    """Write a Loon remote-rule file (``dist/{tag}-loon.list`` by default).
+    """Write a Loon remote-rule file (``dist/{tag}.lsr`` by default).
 
     Loon remote rules carry no policy: the policy is assigned where the
     file is subscribed, so lines are just ``TYPE,value`` (plus the
     ``no-resolve`` flag on IP rules). ``output_name`` overrides the
     output file name inside ``dist/``.
     """
-    filename = f"dist/{output_name or f'{tag}-loon.list'}"
+    filename = f"dist/{output_name or f'{tag}.lsr'}"
     with open(filename, "w", encoding="utf-8") as f:
         f.writelines(f"DOMAIN,{s}\n" for s in domain)
         f.writelines(f"DOMAIN-SUFFIX,{s}\n" for s in domain_suffix)
@@ -815,6 +821,7 @@ def validate_outputs(tags: tuple[str, ...]) -> None:
             validate_surge_file(f"dist/{tag}.list")
         validate_clash_yaml(f"dist/{tag}.yaml")
         validate_quanx_file(f"dist/{tag}.quanx")
+        validate_loon_file(f"dist/{tag}.lsr")
         validate_singbox_json(f"tmp/{tag}.json")
         validate_non_empty_file(f"dist/{tag}.srs")
         ipcidr_path = f"dist/{tag}-ipcidr.yaml"
@@ -1030,10 +1037,12 @@ def _run() -> None:
 
     # `apple-lite`: hand-maintained lightweight Apple set (33 rules vs
     # the full v2fly `apple` tag's ~1.6k), kept in Loon syntax under
-    # source/ and published in every format. Its primary .list file is
-    # the Loon remote-rule file itself (dist/apple-lite.list, no
-    # embedded policy) — it overwrites the Surge DOMAIN-SET file that
-    # release() just wrote, because the lite set exists for Loon and
+    # source/ and published in every format. Its Loon file is now the
+    # standard dist/apple-lite.lsr that release() writes for every tag;
+    # the legacy dist/apple-lite.list below additionally keeps the same
+    # Loon content under the old name (no embedded policy) — it
+    # overwrites the Surge DOMAIN-SET file that release() just wrote,
+    # because existing Loon subscriptions still point at `.list` and
     # Surge users are served by the full `apple` tag.
     lite_domain, lite_suffix, lite_keyword, lite_ip_cidr = parse_loon_list(
         APPLE_LITE_SOURCE

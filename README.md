@@ -56,7 +56,8 @@ Main artifacts include:
 - `*.yaml`: Clash `behavior: domain` payload files
 - `*-ipcidr.yaml`: Clash `behavior: ipcidr` payload files, published only when a tag contains IP rules
 - `*.quanx`: Quantumult X `filter_remote` files (block tags `reject` / `ads` / `ads-mini` use the `reject` policy, `gfw` uses `proxy`, other tags default to `direct`)
-- `apple-lite.list`: The one exception to the Surge rule above — the `apple-lite` tag's `.list` is its Loon remote-rule file (`TYPE,value` lines with no embedded policy; the policy is assigned where the file is subscribed). Surge users should use the full `apple` tag instead.
+- `*.lsr`: Loon remote-rule files, published for every tag (`TYPE,value` lines with no embedded policy; the policy is assigned where the file is subscribed)
+- `apple-lite.list`: The one exception to the Surge rule above — the `apple-lite` tag's `.list` is its Loon remote-rule file (`TYPE,value` lines with no embedded policy; the policy is assigned where the file is subscribed). It also works as a Surge RULE-SET (`RULE-SET,<url>,DIRECT`); it just can't be used as a DOMAIN-SET. The same Loon content is also published under the standard name `apple-lite.lsr`; `.list` is kept for existing subscriptions.
 - `*.srs`: sing-box binary rule-set files
 - `geosite.dat` / `geosite-cn.dat` / `geosite-gfw.dat`: V2Ray GeoSite data (domain-only)
 - `ext/*`: Extension files maintained under `source/`
@@ -104,7 +105,8 @@ rule-providers:
 ```
 
 - Quantumult X: Set `filter_remote` to `https://raw.githubusercontent.com/Jovanykoch/rules/rel/reject.quanx`
-- Loon: Add a remote rule for the lightweight Apple set (policy is set at subscription time): `https://raw.githubusercontent.com/Jovanykoch/rules/rel/apple-lite.list, policy=DIRECT, tag=Apple, enabled=true`
+- Loon: Add remote rules with `.lsr` files (policy is set at subscription time), e.g. the lightweight Apple set: `https://raw.githubusercontent.com/Jovanykoch/rules/rel/apple-lite.lsr, policy=DIRECT, tag=Apple, enabled=true` — or import the ready-made lazy configuration [`example/Loon.lcf`](example/Loon.lcf), which wires up every tag plus `.lpx` plugins
+- Surge: The same file works as a RULE-SET (not a DOMAIN-SET): `RULE-SET,https://raw.githubusercontent.com/Jovanykoch/rules/rel/apple-lite.list,DIRECT`
 - sing-box: Set the remote rule-set URL to `https://raw.githubusercontent.com/Jovanykoch/rules/rel/reject.srs`
 
 ## Generation Pipeline

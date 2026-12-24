@@ -83,11 +83,14 @@ jobs:
           set -euo pipefail
           curl -fsSL https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/cn.txt -o /tmp/cn.txt
           test -s /tmp/cn.txt
-          echo "CIDR lines: $(wc -l < /tmp/cn.txt)"
+          echo "CN CIDR lines: $(wc -l < /tmp/cn.txt)"
+          curl -fsSL https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/my.txt -o /tmp/my.txt
+          test -s /tmp/my.txt
+          echo "MY CIDR lines: $(wc -l < /tmp/my.txt)"
           cd tools/mmdb
           go mod tidy
           go build -o /tmp/mmdb-build .
-          /tmp/mmdb-build /tmp/cn.txt "${GITHUB_WORKSPACE}/dist/chnroutes.mmdb"
+          /tmp/mmdb-build "${GITHUB_WORKSPACE}/dist/chnroutes.mmdb" CN:/tmp/cn.txt MY:/tmp/my.txt
           test -s "${GITHUB_WORKSPACE}/dist/chnroutes.mmdb"
           ls -lh "${GITHUB_WORKSPACE}/dist/chnroutes.mmdb"
 

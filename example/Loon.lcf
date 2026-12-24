@@ -1,0 +1,164 @@
+# ======================================================================
+# Loon.lcf — Loon lazy configuration
+# https://github.com/Jovanykoch/rules
+#
+# A ready-to-use Loon profile built entirely on self-hosted rule
+# assets (https://github.com/Jovanykoch/rules, rebuilt daily by CI),
+# using Loon's native file extensions throughout:
+#   .lcf  configuration (this file)
+#   .lpx  plugins
+#   .lsr  remote rule lists
+#
+# QUICK START
+#   1. Import this file into Loon (Configuration -> Download from URL).
+#   2. Add your node subscription under [Remote Proxy] below (or fill
+#      in [Proxy] with manual nodes), then update the subscription.
+#   3. Install the MITM certificate (Loon -> Settings -> MITM) if you
+#      want the [Plugin] section to take effect.
+#   4. Pick policies in the proxy groups; everything else is automatic.
+#
+#   Rule data sources (all self-hosted, auto-updated daily by CI):
+#     china.lsr      China domains (v2fly cn + Loyalsoldier china-list)
+#     apple-lite.lsr Apple services, lightweight set (33 rules)
+#     douyin.lsr     Douyin China app domains (+ snssdk/pstatp/byteimg)
+#     ads.lsr        Ad/tracker domains (hagezi Multi PRO)
+#     ai.lsr         AI services (OpenAI, Claude, Gemini, ...)
+#     school.lsr     School services (jjc.edu, lanecc.edu, M365, ...)
+# ======================================================================
+
+[General]
+# ------------------------------- DNS --------------------------------
+# Plain DNS: self-hosted AdGuard Home (Oracle Tokyo).
+dns-server = 161.33.215.192
+# Encrypted DNS (DoH). When set, resolution goes through these;
+# dns-server above is the fallback / bootstrap resolver.
+#   Primary: ControlD free resolver with the hagezi Pro filter.
+#   Backup:  Google Public DNS via the v.recipes relay (unfiltered).
+doh-server = https://freedns.controld.com/x-hagezi-pro,https://v.recipes/dns/dns.google/dns-query
+# Intercept plain DNS queries from apps that hardcode a resolver.
+hijack-dns = *:53
+
+# --------------------------- Local network ---------------------------
+skip-proxy = 127.0.0.0/8, 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, 100.64.0.0/10, fc00::/7, fe80::/10, localhost, *.local, captive.apple.com
+bypass-tun = 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, localhost, *.local
+
+# ------------------------------ GeoIP --------------------------------
+# China-only GeoIP database from our own supply chain.
+# NOTE: only valid while GEOIP,CN is the only GEOIP rule below.
+# It contains no other country, so never add e.g. GEOIP,MY with it.
+geoip-url = https://raw.githubusercontent.com/Jovanykoch/rules/rel/chnroutes.mmdb
+
+# ------------------------- Connectivity tests ------------------------
+internet-test-url = http://www.gstatic.com/generate_204
+proxy-test-url = http://cp.cloudflare.com/generate_204
+test-timeout = 5
+
+# ----------------------------- Behaviour -----------------------------
+ip-mode = dual
+disable-stun = true
+udp-fallback-mode = REJECT
+allow-wifi-access = false
+
+[Proxy]
+# ===================== ADD YOUR NODES HERE ==========================
+# Manual nodes go here, one per line, or use a subscription under
+# [Remote Proxy] below (recommended). Never commit real credentials.
+# Example formats:
+# HK-SS = Shadowsocks, YOUR_SERVER, 8388, aes-256-gcm, "YOUR_PASSWORD"
+# US-Trojan = Trojan, YOUR_SERVER, 443, "YOUR_PASSWORD", tls=true
+
+[Remote Proxy]
+# =================== ADD YOUR SUBSCRIPTION HERE =====================
+# Paste your subscription URL on its own line, then update it in
+# Loon (Configuration -> Subscriptions). Example:
+# https://example.com/your-subscription-link
+
+[Remote Filter]
+# Node-name filters: subscription nodes are sorted into the regional
+# groups below by these patterns. Adjust if your provider names
+# nodes differently.
+Sub-ALL = NameRegex, FilterKey = "^(?!.*((?i)expire|traffic|website|subscribe|官网|订阅|流量|到期|剩余)).*$"
+Sub-HK = NameRegex, FilterKey = "^(?=.*((?i)🇭🇰|香港|(\b(HK|HKG|Hong Kong)(\d+)?\b))).*$"
+Sub-SG = NameRegex, FilterKey = "^(?=.*((?i)🇸🇬|新加坡|(\b(SG|SIN|Singapore)(\d+)?\b))).*$"
+Sub-JP = NameRegex, FilterKey = "^(?=.*((?i)🇯🇵|日本|东京|大阪|(\b(JP|JPN|Japan|Tokyo|Osaka)(\d+)?\b))).*$"
+Sub-US = NameRegex, FilterKey = "^(?=.*((?i)🇺🇸|美国|(\b(US|USA|United States|America)(\d+)?\b))).*$"
+
+[Proxy Group]
+# Main switch for overseas traffic.
+PROXY = select, HK-Auto, SG-Auto, JP-Auto, US-Auto, DIRECT
+
+# Regional auto speed-test groups (fed by the filters above).
+HK-Auto = url-test, Sub-HK, interval=600, tolerance=50
+SG-Auto = url-test, Sub-SG, interval=600, tolerance=50
+JP-Auto = url-test, Sub-JP, interval=600, tolerance=50
+US-Auto = url-test, Sub-US, interval=600, tolerance=50
+
+# Apple services: via return node or direct, whichever fits your
+# account region.
+Apple = select, BackCN, DIRECT, PROXY
+
+# AI services (OpenAI, Claude, Gemini, ...).
+AI = select, PROXY, DIRECT
+
+# School services (jjc.edu, lanecc.edu, Microsoft 365, Google, ...).
+School = select, PROXY, DIRECT
+
+# Return-to-CN: domestic apps and anything needing a mainland IP.
+BackCN = select, DIRECT, PROXY
+
+# Final fallback.
+Final = select, PROXY, DIRECT
+
+[Rule]
+# Local & private networks — never proxied.
+IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+DOMAIN,localhost,DIRECT
+
+# China IPs (domains are covered by china.lsr in [Remote Rule]).
+GEOIP,CN,BackCN
+
+FINAL,Final
+
+[Remote Rule]
+# All lists below are .lsr files published daily on the `rel` branch
+# of Jovanykoch/rules. The policy is assigned here, at subscription
+# time; the files themselves carry no policy. Order = priority.
+https://raw.githubusercontent.com/Jovanykoch/rules/rel/ads.lsr, policy=REJECT, tag=Ads, enabled=true
+https://raw.githubusercontent.com/Jovanykoch/rules/rel/apple-lite.lsr, policy=Apple, tag=Apple, enabled=true
+https://raw.githubusercontent.com/Jovanykoch/rules/rel/ai.lsr, policy=AI, tag=AI, enabled=true
+https://raw.githubusercontent.com/Jovanykoch/rules/rel/douyin.lsr, policy=BackCN, tag=Douyin, enabled=true
+https://raw.githubusercontent.com/Jovanykoch/rules/rel/school.lsr, policy=School, tag=School, enabled=true
+https://raw.githubusercontent.com/Jovanykoch/rules/rel/china.lsr, policy=BackCN, tag=China, enabled=true
+# Full Apple set (1.6k rules) instead of the lite set above:
+# https://raw.githubusercontent.com/Jovanykoch/rules/rel/apple.lsr, policy=Apple, tag=AppleFull, enabled=false
+# Lighter ad list (~60k instead of ~230k) for low-memory devices:
+# https://raw.githubusercontent.com/Jovanykoch/rules/rel/ads-mini.lsr, policy=REJECT, tag=AdsMini, enabled=false
+
+[Host]
+localhost = 127.0.0.1
+
+[URL Rewrite]
+# One safe example:
+# ^https://www.google.cn https://www.google.com 302
+
+[Plugin]
+# Plugins are .lpx files (devchristian1337/loon-plugins, all
+# personally tested). They need the MITM certificate below.
+https://raw.githubusercontent.com/devchristian1337/loon-plugins/main/Plugins/YouTube.lpx, enabled=true
+https://raw.githubusercontent.com/devchristian1337/loon-plugins/main/Plugins/Spotify.lpx, enabled=true
+https://raw.githubusercontent.com/devchristian1337/loon-plugins/main/Plugins/SoundCloud.lpx, enabled=true
+https://raw.githubusercontent.com/devchristian1337/loon-plugins/main/Plugins/Badoo.lpx, enabled=true
+https://raw.githubusercontent.com/devchristian1337/loon-plugins/main/Plugins/Tinder.lpx, enabled=true
+
+[MITM]
+# Install the CA in Loon (Settings -> MITM -> Install Certificate)
+# and trust it in iOS Settings before enabling plugins.
+# The CA itself (ca-p12 / ca-passphrase) is generated on-device by
+# Loon and must never be committed to a repository.
+enable = true
+skip-server-cert-verify = true
+hostname = *.google.cn

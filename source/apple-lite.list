@@ -25,7 +25,7 @@ DOMAIN-SUFFIX,apple.co
 DOMAIN-SUFFIX,apple.news
 DOMAIN-SUFFIX,appstore.com
 DOMAIN-SUFFIX,itunes.com
-DOMAIN,apple.comscoreresearch.com
+DOMAIN,scoreresearch.com
 
 # ── iCloud / 账号 / 服务 ──
 DOMAIN-SUFFIX,icloud.com

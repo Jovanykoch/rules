@@ -108,6 +108,26 @@ class LoonOutputTests(unittest.TestCase):
             finally:
                 os.chdir(current)
 
+    def test_loon_default_output_name_is_lsr(self):
+        # New-style Loon extension: release_loon_file without an explicit
+        # output_name must publish dist/{tag}.lsr, not a .list file.
+        with tempfile.TemporaryDirectory() as directory:
+            current = Path.cwd()
+            try:
+                Path(directory, "dist").mkdir()
+                os.chdir(directory)
+                release_loon_file(
+                    "sometag",
+                    ["exact.example.com"],
+                    ["example.com"],
+                    [],
+                    [],
+                )
+                self.assertTrue(Path("dist/sometag.lsr").is_file())
+                validate_loon_file("dist/sometag.lsr")
+            finally:
+                os.chdir(current)
+
     def test_loon_validator_rejects_policy_suffix(self):
         # Loon remote rules must not embed a policy; it is assigned
         # at subscription time.
